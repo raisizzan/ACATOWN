@@ -51,7 +51,7 @@
     }
     .animate-pop-in { animation: popIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
   #trackModeBar,#buildModeBar{flex-wrap:wrap;justify-content:center;width:max-content;max-width:95vw;max-height:48vh;overflow-y:auto;overflow-x:hidden}
-    @media(max-width:420px){nav .tool-btn{width:52px}nav>div{gap:4px}}
+    @media(max-width:420px){nav .tool-btn{width:46px}nav>div{gap:4px}}
   #trackModeBar,#buildModeBar,#natureModeBar,#eraseBar{left:8px;right:8px;margin:0 auto;width:fit-content;max-width:min(600px,calc(100vw - 16px));transform:none!important;animation:none;z-index:30}
     #natureModeBar{flex-wrap:wrap;justify-content:center}
   #trackModeBar,#buildModeBar,#natureModeBar{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;justify-content:flex-start!important;touch-action:pan-x}
@@ -173,6 +173,9 @@
         <span class="text-[10px] sm:text-xs font-bold text-stone-800 mt-0.5">Rel</span>
       </button>
 
+      <button data-tool="road" class="tool-btn toy-btn flex-shrink-0 bg-slate-200 border-b-4 border-slate-400 rounded-2xl w-14 h-14 sm:w-16 sm:h-16 flex flex-col items-center justify-center shadow-sm">
+        <span class="leading-none">🛣️</span><span class="text-[10px] sm:text-xs font-bold text-slate-800 mt-0.5">Jalan</span>
+      </button>
       <button data-tool="train" class="tool-btn toy-btn flex-shrink-0 bg-indigo-100 border-b-4 border-indigo-400 rounded-2xl w-14 h-14 sm:w-16 sm:h-16 flex flex-col items-center justify-center shadow-sm">
         <span class="text-xl sm:text-2xl leading-none">🚆</span>
         <span class="text-[10px] sm:text-xs font-bold text-indigo-900 mt-0.5">Kereta</span>
@@ -441,8 +444,9 @@
       const base = parts.filter(p => p[0] === 0 && (kind === 'cc201' || kind === 'diesel'))[0];
       if (base) base[1]();
       parts.filter(p => p !== base).sort((a,b) => a[0]*front - b[0]*front).forEach(p => p[1]());
-      if (kind === 'electric' || (kind === 'krl' && !head && !tail && car.i % 2)) {
-        const a = at(x, y, 20), b = at(x, y, 29);
+      if (Object.values(SETS).includes(kind) && (car.i === 1 || car.i === 4)) {
+        const a = at(x, y, 18), b = at(x, y, 32);
+        ctx.fillStyle = '#374151'; ctx.fillRect(b.x - 8, b.y - 1.5, 16, 2.5);
         ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 1.2; ctx.beginPath();
         ctx.moveTo(a.x - 5, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(a.x + 5, a.y); ctx.moveTo(b.x - 5, b.y); ctx.lineTo(b.x + 5, b.y); ctx.stroke();
       }
@@ -868,8 +872,8 @@
       const p = gridToIso(c + 0.5, r + 0.5);
       if (picking) {
         if (isStationTile(tile)) {
-          const id = mainOf(tile).stationId, i = draftRoute.indexOf(id);
-          if (i < 0) draftRoute.push(id); else draftRoute.splice(i, 1);
+          const id = mainOf(tile).stationId;
+          if (draftRoute[draftRoute.length-1] === id) draftRoute.pop(); else draftRoute.push(id);
           playPop();
         }
         return;
@@ -1135,7 +1139,7 @@
     function stationStop(tr, sid) {
       const t = getStationById(sid);
       if (!t) return false;
-      const doors = getCars(tr).filter(k => PAX_CARS.includes(k.kind) && Math.hypot(k.x - t.c - .5, k.y - t.r - .5) < 2.2).map(k => {
+      const doors = getCars(tr).filter(k => PAX_CARS.includes(k.kind) && Math.hypot(k.x - t.c - .5, k.y - t.r - .5) < 3.6).map(k => {
         const m = stationPos(t, 0, .2), d = Math.hypot(m.x-k.x, m.y-k.y) || 1;
         return { x: k.x + (m.x-k.x)/d*.18, y: k.y + (m.y-k.y)/d*.18 };
       });
@@ -1195,12 +1199,12 @@
       const i = draftRoute.indexOf(t.stationId);
       if (i >= 0 && (picking || !document.getElementById('routeModal').classList.contains('hidden'))) {
         ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(p.x, p.y-22, 11, 0, 7); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Fredoka, sans-serif'; ctx.fillText(i+1, p.x, p.y-17);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Fredoka, sans-serif'; ctx.font = 'bold 11px Fredoka, sans-serif'; ctx.fillText(draftRoute.map((id, n) => id === t.stationId ? n+1 : 0).filter(Boolean).join(','), p.x, p.y-18);
       }
     }
 
     // ===== Kota hidup: jalan, palang, NPC =====
-    const EXTRA = { road:['🛣️','Jalan'], ruko:['🏪','Ruko'], cafe:['☕','Kafe'], market:['🛒','Pasar'], school:['🏫','Sekolah'], hospital:['🏥','RS'], mosque:['🕌','Masjid'], tower:['🏙️','Menara'], factory:['🏭','Pabrik'], apartment:['🏬','Apartemen'], police:['🚓','Polisi'], fire:['🚒','Damkar'], spbu:['⛽','SPBU'], bank:['🏦','Bank'], hotel:['🏨','Hotel'], cinema:['🎬','Bioskop'], resto:['🍜','Warung'], post:['📮','Pos'], library:['📚','Perpus'], townhall:['🏛️','Balai Kota'] };
+    const EXTRA = { airport:['✈️','Bandara'], port:['⚓','Pelabuhan'], zoo:['🦁','Kebun Binatang'], ruko:['🏪','Ruko'], cafe:['☕','Kafe'], market:['🛒','Pasar'], school:['🏫','Sekolah'], hospital:['🏥','RS'], mosque:['🕌','Masjid'], tower:['🏙️','Menara'], factory:['🏭','Pabrik'], apartment:['🏬','Apartemen'], police:['🚓','Polisi'], fire:['🚒','Damkar'], spbu:['⛽','SPBU'], bank:['🏦','Bank'], hotel:['🏨','Hotel'], cinema:['🎬','Bioskop'], resto:['🍜','Warung'], post:['📮','Pos'], library:['📚','Perpus'], townhall:['🏛️','Balai Kota'] };
     for (const [id, [ic, nm]] of Object.entries(EXTRA)) document.getElementById('buildModeBar').insertAdjacentHTML(id === 'road' ? 'afterbegin' : 'beforeend',
       `<button data-btool="${id}" class="btool-btn toy-btn bg-slate-100 border-b-4 border-slate-400 rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-bold">${ic} ${nm}</button>`);
 
@@ -1829,6 +1833,17 @@ electric:new Audio('data:audio/mpeg;base64,//PkZAAczgkSB6ewAIAAA0gBQAAACm1EMQxDG
       pickFreeNextTile(tr);
     }
 
+    function pickStraight(tr) {
+      const c = tr.c + DIRS[tr.dir].dc, r = tr.r + DIRS[tr.dir].dr;
+      if (getTrackConnections(tr.c, tr.r).includes(tr.dir) && canRun(tr, c, r)) { tr.nextC = c; tr.nextR = r; } else pickFreeNextTile(tr);
+    }
+    function arrive(tr) {
+      tr.stopIn = 0;
+      tr.waitTimer = stationStop(tr, tr.route[tr.routeIndex % tr.route.length]) ? 5 : 1;
+      tr.routeIndex = (tr.routeIndex + 1) % tr.route.length;
+      planNextLeg(tr);
+    }
+
     function updateTrains(dt) {
       const spdMul = speedMultipliers[speedMode] || 1;
       for (const tr of trains) {
@@ -1870,7 +1885,7 @@ electric:new Audio('data:audio/mpeg;base64,//PkZAAczgkSB6ewAIAAA0gBQAAACm1EMQxDG
           tr.progress -= 1;
           const prevC = tr.c, prevR = tr.r;
           tr.c = tr.nextC; tr.r = tr.nextR;
-          for (let d = 0; d < 4; d++) {
+          for (let d = 0; d < 8; d++) {
             if (prevC + DIRS[d].dc === tr.c && prevR + DIRS[d].dr === tr.r) tr.dir = d;
           }
 
@@ -1882,13 +1897,14 @@ electric:new Audio('data:audio/mpeg;base64,//PkZAAczgkSB6ewAIAAA0gBQAAACm1EMQxDG
               updateStarUI();
               const sp = gridToIso(tr.c + 0.5, tr.r + 0.5);
               spawnSparkles(sp.x, sp.y - 16, 6);
-              tr.waitTimer = stationStop(tr, tr.route[tr.routeIndex % tr.route.length]) ? 5 : 1;
-              tr.routeIndex = (tr.routeIndex + 1) % tr.route.length;
-              planNextLeg(tr);
+              tr.stopIn = Math.max(1, Math.round(getCars(tr).length * .42)); tr.path = []; tr.free = 0;
+              pickStraight(tr);
             } else {
               tr.nextC = tr.path[tr.pathIdx].c;
               tr.nextR = tr.path[tr.pathIdx].r;
             }
+          } else if (tr.stopIn) {
+            if (--tr.stopIn === 0 || !getTrackConnections(tr.c, tr.r).includes(tr.dir)) arrive(tr); else pickStraight(tr);
           } else if (tr.free && --tr.free === 0) {
             planNextLeg(tr);
           } else {
@@ -2331,7 +2347,7 @@ drawBuilding = function (tile, night) {
   turn = null;
 };
 let turning = null, holdTimer = null, hold = null;
-const canTurn = t => t && t.building && !NATURE[t.building] && !isStationTile(t);
+const canTurn = t => t && t.building && !NATURE[t.building] && !isStationTile(t) && t.building !== 'big';
 function setFace(k) { turning.face = ((k % 4) + 4) % 4; turning.pop = .8; }
 canvas.addEventListener('pointerdown', e => {
   clearTimeout(holdTimer); hold = null;
@@ -2379,7 +2395,7 @@ function drawRouteArrows() {
   if (draftRoute.length < 2 || !(picking || !$('routeModal').classList.contains('hidden'))) { routeCache.key = ''; return; }
   const key = draftRoute.join() + draftTrainType;
   if (routeCache.key !== key) {
-    const ids = draftRoute.length > 2 ? [...draftRoute, draftRoute[0]] : draftRoute;
+    const ids = draftRoute.length > 2 && draftRoute[0] !== draftRoute[draftRoute.length-1] ? [...draftRoute, draftRoute[0]] : draftRoute;
     routeCache = { key, legs: ids.slice(1).map((b, i) => {
       const p = legPath(ids[i], b), ends = [ids[i], b].map(getStationById);
       return { ok: !!p, pts: (p || ends.filter(Boolean)) };
@@ -2537,9 +2553,10 @@ drawBuilding = function (tile, night) {
     if (tile.building === 'fire') B(-.3,-.2,.18,.18,h,18,'#b91c1c',{ win:1, front:1 });
   }
   turn = null;
+  if (['police','fire'].includes(tile.building)) {
   ctx.font = 'bold 8px Fredoka, sans-serif'; ctx.textAlign = 'center';
   const w = ctx.measureText(text).width + 8, ty = p.y - h - (tile.building === 'townhall' ? 38 : 24);
-  ctx.fillStyle = top; ctx.fillRect(p.x - w/2, ty, w, 11); ctx.fillStyle = '#fff'; ctx.fillText(text, p.x, ty + 8.5);
+  ctx.fillStyle = top; ctx.fillRect(p.x - w/2, ty, w, 11); ctx.fillStyle = '#fff'; ctx.fillText(text, p.x, ty + 8.5); }
   ctx.restore();
 };
 // ===== Kendaraan dinas & truk: [kabin, muatan, garis] =====
@@ -2593,8 +2610,8 @@ updateCity = function (dt) {
 </script>
 <script>
 // ===== Setiap bangunan butuh jalan =====
-const needsRoad = t => t.building && !NATURE[t.building] && t.building !== 'platform';
-const lotOf = t => t.building === 'station' ? [-1,0,1].map(k => t.axis === 'x' ? grid[t.r][t.c+k] : grid[t.r+k]?.[t.c]).filter(Boolean) : [t];
+const needsRoad = t => t.building && !NATURE[t.building] && t.building !== 'platform' && !(t.building === 'big' && (t.dx || t.dy));
+const lotOf = t => t.building === 'big' ? footprint(t) : t.building === 'station' ? [-1,0,1].map(k => t.axis === 'x' ? grid[t.r][t.c+k] : grid[t.r+k]?.[t.c]).filter(Boolean) : [t];
 const hasRoad = t => lotOf(t).some(q => DIRS.slice(0,4).some(d => isRoad(q.c+d.dc, q.r+d.dr)));
 let noRoad = [], noRoadClock = 0;
 const scanRoads = () => noRoad = grid.flat().filter(t => needsRoad(t) && !hasRoad(t));
@@ -2651,6 +2668,304 @@ buildMap = function (i) { buildBeforeRoads(i); tidyRoads(); };
 const starterBeforeRoads = setupStarterCity;
 setupStarterCity = function () { starterBeforeRoads(); tidyRoads(); };
 window.addEventListener('load', scanRoads);
+</script>
+<style>#variantPop button{width:96px}</style>
+<div id="variantPop" class="hidden fixed z-50 flex flex-col-reverse gap-1 bg-white rounded-2xl border-b-4 border-sky-400 shadow-2xl p-1.5"></div>
+<script>
+// ===== Ikuti kereta =====
+let followTrain = null;
+const followBefore = setFollow;
+setFollow = function (a) { followTrain = null; followBefore(a); };
+const cardBefore = openTrainCard;
+openTrainCard = function (tr) {
+  cardBefore(tr); setFollow(null); followTrain = tr.id; camZoom = Math.max(camZoom, 1.1);
+  $('followChip').classList.remove('hidden'); $('followChip').firstElementChild.textContent = '📷 Mengikuti ' + TRAIN_TYPES[tr.type].name;
+};
+canvas.addEventListener('pointermove', () => { if (followTrain && stroke && stroke.moved) setFollow(null); });
+const cityBeforeTrain = updateCity;
+updateCity = function (dt) {
+  cityBeforeTrain(dt); updateTraffic(dt);
+  const tr = followTrain && trains.find(t => t.id === followTrain);
+  if (!tr) return;
+  const list = getCars(tr), h = list[0], p = at(h.x, h.y, 0), k = Math.min(1, dt*5);
+  camX += (p.x - camX)*k; camY += (p.y - camY)*k; clampCamera();
+};
+// ===== 3 variasi bangunan =====
+let vary = null, pal = 0;
+const picked = {};
+const VAR = [{ hs:1, ws:1 }, { hs:1.45, ws:.92 }, { hs:.75, ws:1.17 }];
+const shadeBefore = shade;
+shade = function (hex, k) {
+  if (!pal || hex.length !== 7) return shadeBefore(hex, k);
+  const n = parseInt(hex.slice(1), 16), v = [16,8,0].map(b => (n >> b) & 255);
+  return `rgb(${[0,1,2].map(i => Math.round(v[(i + pal) % 3] * k)).join(',')})`;
+};
+const atBefore = at;
+at = function (x, y, z) {
+  if (vary && turn) { x = turn.x + (x - turn.x)*vary.ws; y = turn.y + (y - turn.y)*vary.ws; z *= vary.hs; }
+  return atBefore(x, y, z);
+};
+const buildingBefore = drawBuilding;
+drawBuilding = function (tile, night) {
+  if (tile.building === 'big') return drawBig(tile, night);
+  if (!NATURE[tile.building]) { vary = VAR[tile.variant || 0]; pal = tile.variant || 0; }
+  buildingBefore(tile, night);
+  vary = null; pal = 0;
+  if (tile.building === 'hospital') {
+    const p = gridToIso(tile.c+.5, tile.r+.5), y = p.y - 34*VAR[tile.variant || 0].hs - 30;
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(p.x-17, y, 34, 11);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 8px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('RS', p.x, y+8.5);
+  }
+};
+function preview(type, variant) {
+  const off = document.createElement('canvas'); off.width = 200; off.height = 220;
+  const main = ctx, oldRot = rot;
+  ctx = off.getContext('2d'); rot = 0; ctx.translate(100, 160); ctx.scale(2.4, 2.4); ctx.translate(0, -16);
+  drawBuilding({ c:0, r:0, building:type, variant, pop:1, shake:0, floors:2 }, false);
+  ctx = main; rot = oldRot; turn = null;
+  return off.toDataURL();
+}
+for (const b of $('buildModeBar').querySelectorAll('[data-btool]')) b.addEventListener('click', () => {
+  const type = b.dataset.btool, pop = $('variantPop');
+  if (type === 'station' || BIG[type]) return pop.classList.add('hidden');
+  pop.innerHTML = '';
+  [0,1,2].forEach(n => {
+    const o = document.createElement('button'); o.className = 'toy-btn rounded-xl bg-sky-50 border-b-4 border-sky-300';
+    o.innerHTML = `<img alt="Variasi ${n+1}" src="${preview(type, n)}">`;
+    o.onclick = () => { picked[type] = n; pop.classList.add('hidden'); playPop(); };
+    pop.appendChild(o);
+  });
+  const rc = b.getBoundingClientRect();
+  pop.style.left = Math.max(4, Math.min(window.innerWidth - 112, rc.left + rc.width/2 - 54)) + 'px';
+  pop.style.bottom = (window.innerHeight - rc.top + 14) + 'px';
+  pop.classList.remove('hidden');
+});
+for (const b of document.querySelectorAll('.tool-btn')) b.addEventListener('click', () => $('variantPop').classList.add('hidden'));
+// ===== Bandara, pelabuhan, kebun binatang =====
+const BIG = { airport:[6,3], port:[3,2], zoo:[4,4] };
+function footprint(t) {
+  const [w, h] = BIG[t.big], out = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out.push(grid[t.owner.r+y][t.owner.c+x]);
+  return out;
+}
+function placeBig(type, c, r) {
+  const [w, h] = BIG[type], lot = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const t = grid[r+y]?.[c+x];
+    if (!t || t.track || t.road || t.pond || (t.building && !NATURE[t.building])) return showToast(`Butuh lahan kosong ${w}×${h} petak`);
+    lot.push([t, x, y]);
+  }
+  if (type === 'port' && !lot.some(([t]) => DIRS.slice(0,4).some(d => grid[t.r+d.dr]?.[t.c+d.dc]?.pond))) return showToast('Pelabuhan harus di tepi air 💧');
+  for (const [t, dx, dy] of lot) Object.assign(t, { building:'big', big:type, dx, dy, owner:{ c, r }, pop:1 });
+  playPop(); citySync = 0;
+}
+const applyBeforeBig = applyTool;
+applyTool = function (p, isDrag) {
+  const t = grid[p.r]?.[p.c];
+  if (t && !picking && currentTool !== 'erase') {
+    if (t.building === 'big') return;
+    if (BIG[currentTool]) { if (!isDrag) placeBig(currentTool, p.c, p.r); return; }
+  }
+  const before = t?.building, out = applyBeforeBig(p, isDrag);
+  if (t && t.building !== before && t.building === currentTool) t.variant = picked[currentTool] || 0;
+  return out;
+};
+const eraseBig = $('btnEraseOk').onclick;
+$('btnEraseOk').onclick = () => {
+  for (const k of [...eraseSel]) { const [c, r] = k.split(',').map(Number), t = grid[r][c]; if (t.building === 'big') footprint(t).forEach(q => eraseSel.add(`${q.c},${q.r}`)); }
+  eraseBig();
+};
+const bridgesBefore = drawBridges;
+drawBridges = function (list) {
+  bridgesBefore(list);
+  for (const row of grid) for (const t of row) {
+    if (t.building !== 'big') continue;
+    const { c, r, big, dx, dy } = t;
+    const col = big === 'airport' ? ['#cbd5e1','#94a3b8','#3f4550'][dy] : big === 'port' ? '#a8a29e' : (dx < 2) === (dy < 2) ? '#d9c28a' : '#8fbf5a';
+    poly([at(c,r,0), at(c+1,r,0), at(c+1,r+1,0), at(c,r+1,0)], col);
+    if (big === 'airport' && dy === 2) poly([at(c+.25,r+.45,0), at(c+.75,r+.45,0), at(c+.75,r+.55,0), at(c+.25,r+.55,0)], '#fff');
+    if (big === 'airport' && dy === 1) poly([at(c+.47,r+.1,0), at(c+.53,r+.1,0), at(c+.53,r+.7,0), at(c+.47,r+.7,0)], '#fde047');
+  }
+};
+function drawBig(t, night) {
+  const x = t.c+.5, y = t.r+.5, { big, dx, dy } = t;
+  const B = (ox, oy, w, d, z, h, col, o={}) => box(x+ox, y+oy, 1, 0, w, d, z, h, col, { ...o, night });
+  const E = (ox, oy, z, rx, ry, col) => { const p = at(x+ox, y+oy, z); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, 7); ctx.fill(); };
+  if (big === 'airport') {
+    if (dy) return;
+    if (!dx) { B(0,0,.28,.28,0,42,'#e2e8f0'); B(0,0,.48,.48,42,10,'#38bdf8',{ win:2, front:2 }); B(0,0,.54,.54,52,3,'#475569'); }
+    else { B(0,-.1,1,.6,0,18,'#bae6fd',{ win:5 }); B(0,-.1,1,.72,18,4,'#f8fafc'); }
+  } else if (big === 'port') {
+    if (!dy && !dx) { B(0,0,.8,.66,0,20,'#d97706',{ win:3, front:2 }); roof(x, y, .9, .76, 20, 12, '#7c2d12'); }
+    else if (!dy) ['#dc2626','#2563eb','#16a34a'].forEach((c, i) => B((i%2)*.1, -.26+i*.26, .62, .22, 0, 10, c, { stripe:'#e5e7eb' }));
+    else if (dx === 1) { B(-.25,0,.1,.1,0,46,'#facc15'); B(.1,0,.85,.09,46,5,'#facc15'); B(.45,0,.03,.03,22,24,'#374151'); B(.45,0,.2,.16,14,8,'#dc2626'); }
+    else for (const u of [-.3,.3]) B(u,.34,.09,.09,0,6,'#1f2937');
+  } else {
+    const fence = (a, b) => { const p = at(...a, 9), q = at(...b, 9); ctx.strokeStyle = '#7c4a1e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+      for (let i = 0; i <= 4; i++) { const u = a[0]+(b[0]-a[0])*i/4, v = a[1]+(b[1]-a[1])*i/4, l = at(u,v,0), h = at(u,v,11); ctx.moveTo(l.x, l.y); ctx.lineTo(h.x, h.y); } ctx.stroke(); };
+    if (!dx) fence([t.c,t.r],[t.c,t.r+1]);
+    if (!dy) fence([t.c,t.r],[t.c+1,t.r]);
+    const m = Math.sin(animTime + t.c + t.r)*.12;
+    if (dx === 1 && dy === 1) { E(m,0,11,13,9,'#9ca3af'); E(m+.25,-.1,17,7,7,'#9ca3af'); B(m+.36,-.1,.07,.07,3,13,'#9ca3af'); for (const u of [-.15,.1]) B(m+u,.05,.09,.09,0,8,'#6b7280'); }
+    else if (dx === 3 && dy === 1) { for (const u of [-.12,.1]) B(m+u,0,.05,.05,0,14,'#d97706'); B(m,0,.3,.14,14,8,'#f59e0b'); B(m+.14,0,.07,.07,22,22,'#f59e0b'); E(m+.19,0,46,5,4,'#f59e0b'); E(m,0,18,2,2,'#7c2d12'); }
+    else if (dx === 1 && dy === 3) { E(m,0,6,10,6,'#d97706'); E(m+.22,0,11,8,8,'#92400e'); E(m+.24,0,11,4.5,4.5,'#fbbf24'); }
+    else if (dx === 3 && dy === 3) for (const u of [-.2,.2]) { E(u,m,8,5,7,'#111827'); E(u,m,7,3,5,'#fff'); E(u,m,17,4,4,'#111827'); }
+    else if ((dx + dy) % 3 === 0) { B(0,0,.08,.08,0,14,'#6b4a2f'); E(0,0,21,12,10,'#2f7a45'); }
+    if (dx === 3) fence([t.c+1,t.r],[t.c+1,t.r+1]);
+    if (dy === 3) fence([t.c,t.r+1],[t.c+1,t.r+1]);
+  }
+}
+// ===== Pesawat & kapal =====
+let ships = [], shipClock = 0;
+// waktu, u, v, tinggi (relatif terhadap bandara)
+const FLIGHT = [[0,2,1.5,0],[9,2,1.5,0],[12,2,2.5,0],[15,.4,2.5,0],[19,5,2.5,0],[24,15,2.5,170],[27,-10,2.5,170],[33,.4,2.5,0],[37,5,2.5,0],[39,4,1.5,0],[42,2,1.5,0]];
+function planeAt(time) {
+  let i = 1; while (i < FLIGHT.length-1 && FLIGHT[i][0] < time) i++;
+  const a = FLIGHT[i-1], b = FLIGHT[i], k = (time - a[0])/(b[0] - a[0]);
+  return { u:a[1]+(b[1]-a[1])*k, v:a[2]+(b[2]-a[2])*k, z:a[3]+(b[3]-a[3])*k, du:b[1]-a[1], dv:b[2]-a[2] };
+}
+function drawPlane(x, y, z, fx, fy) {
+  const B = (o, l, w, h0, h, col, opt) => box(x+fx*o, y+fy*o, fx, fy, l, w, z+h0, h, col, opt);
+  poly([[.4,.1],[.4,-.1],[-.4,-.1],[-.4,.1]].map(([a,b]) => at(x+fx*a-fy*b, y+fy*a+fx*b, 0)), 'rgba(0,0,0,.25)');
+  B(0,.22,1.05,6,2,'#94a3b8'); B(0,.95,.17,6,8,'#f8fafc',{ stripe:'#2563eb', win:7 }); B(.53,.14,.11,7,5,'#1d4ed8');
+  B(-.42,.15,.42,11,2,'#94a3b8'); B(-.44,.17,.05,13,13,'#dc2626');
+}
+function updateTraffic(dt) {
+  const ports = grid.flat().filter(t => t.building === 'big' && t.big === 'port' && !t.dx && !t.dy);
+  const water = t => t && t.pond && !t.road && !t.track;
+  if (!ports.length) ships = [];
+  else if ((shipClock -= dt) <= 0 && ships.length < 8) {
+    shipClock = .5;
+    const port = pick(ports), near = grid.flat().filter(t => water(t) && Math.hypot(t.c - port.c, t.r - port.r) < 14);
+    if (near.length) { const t = pick(near), kind = ['tanker','feri','nelayan','perahu'][ships.length % 4];
+      ships.push({ c:t.c, r:t.r, nc:t.c, nr:t.r, t:0, x:t.c+.5, y:t.r+.5, h:0, fx:1, fy:0, kind, v:{ tanker:.25, feri:.45, nelayan:.35, perahu:.55 }[kind] }); }
+  }
+  ships = ships.filter(s => water(grid[s.r][s.c]));
+  for (const s of ships) {
+    s.t += dt*s.v;
+    if (s.t >= 1 || (s.nc === s.c && s.nr === s.r)) {
+      const pc = s.c, pr = s.r; s.c = s.nc; s.r = s.nr; s.t = 0;
+      let ch = DIRS.slice(0,4).map(d => [s.c+d.dc, s.r+d.dr]).filter(([c, r]) => water(grid[r]?.[c]));
+      if (ch.length > 1) ch = ch.filter(([c, r]) => c !== pc || r !== pr);
+      const straight = ch.find(([c, r]) => c === 2*s.c - pc && r === 2*s.r - pr);
+      [s.nc, s.nr] = !ch.length ? [s.c, s.r] : straight && Math.random() < .75 ? straight : pick(ch);
+    }
+    const dx = s.nc - s.c, dy = s.nr - s.r;
+    s.x += (s.c+.5+dx*s.t - s.x)*Math.min(1, dt*4); s.y += (s.r+.5+dy*s.t - s.y)*Math.min(1, dt*4);
+    if (dx || dy) s.h += (((Math.atan2(dy,dx) - s.h + Math.PI*3) % (Math.PI*2)) - Math.PI) * Math.min(1, dt*2);
+    s.fx = Math.cos(s.h); s.fy = Math.sin(s.h);
+  }
+}
+function drawShip(s) {
+  const B = (o, l, w, z, h, col, opt) => box(s.x+s.fx*o, s.y+s.fy*o, s.fx, s.fy, l, w, z, h, col, opt);
+  const wake = at(s.x - s.fx*.8, s.y - s.fy*.8, 0); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(wake.x, wake.y, 9, 3, 0, 0, 7); ctx.fill();
+  if (s.kind === 'tanker') { B(0,1.3,.34,0,7,'#7f1d1d',{ stripe:'#111827' }); B(.72,.16,.2,0,7,'#7f1d1d'); for (const o of [-.1,.2,.5]) B(o,.2,.2,7,4,'#d1d5db'); B(-.46,.26,.28,7,15,'#f8fafc',{ win:2, front:2 }); }
+  else if (s.kind === 'feri') { B(0,.9,.36,0,7,'#f8fafc',{ stripe:'#1d4ed8' }); B(0,.68,.3,7,9,'#f8fafc',{ win:6, front:2 }); B(-.1,.34,.24,16,7,'#bae6fd',{ win:3 }); B(-.28,.1,.1,23,8,'#dc2626'); }
+  else if (s.kind === 'nelayan') { B(0,.56,.22,0,6,'#0f766e',{ stripe:'#fde047' }); B(-.12,.18,.17,6,8,'#f8fafc',{ win:1, front:1 }); B(.12,.03,.03,6,20,'#7c4a1e'); }
+  else { B(0,.36,.15,0,4,'#a16207'); B(-.06,.08,.08,4,6,'#ef4444'); }
+}
+const arrowsBeforeTraffic = drawRouteArrows;
+drawRouteArrows = function () {
+  // kapal & pesawat digambar setelah dunia
+  [...ships].sort((a, b) => dep(a.x, a.y) - dep(b.x, b.y)).forEach(drawShip);
+  drawPlanes();
+  arrowsBeforeTraffic();
+};
+</script>
+<div id="lineBar" class="hidden fixed left-0 right-0 mx-auto top-20 z-40 w-max max-w-[96vw] bg-white rounded-2xl border-b-4 border-emerald-400 shadow-xl p-2 flex items-center gap-2 text-xs font-bold">
+  <span></span><button id="lineOk" class="toy-btn bg-emerald-500 text-white rounded-xl px-3 py-1.5">✔ Bangun</button><button id="lineNo" class="toy-btn bg-slate-100 rounded-xl px-3 py-1.5">✕ Batal</button></div>
+<script>
+// ===== Pesawat: bergiliran, keluar peta, lalu datang untuk mendarat =====
+const LIVERY = ['#2563eb','#dc2626','#16a34a','#f59e0b','#9333ea','#0d9488'];
+drawPlane = function (x, y, z, fx, fy, col) {
+  const B = (o, l, w, h0, h, c, opt) => box(x+fx*o, y+fy*o, fx, fy, l, w, z+h0, h, c, opt);
+  poly([[.4,.1],[.4,-.1],[-.4,-.1],[-.4,.1]].map(([a,b]) => at(x+fx*a-fy*b, y+fy*a+fx*b, 0)), 'rgba(0,0,0,.2)');
+  B(0,.22,1.05,6,2,'#cbd5e1'); B(0,.95,.17,6,8,'#f8fafc',{ stripe:col, win:7 }); B(.53,.14,.11,7,5,col);
+  B(-.42,.15,.42,11,2,col); B(-.44,.17,.05,13,13,col);
+};
+function drawPlanes() {
+  for (const t of grid.flat()) {
+    if (t.building !== 'big' || t.big !== 'airport' || t.dx || t.dy) continue;
+    const exit = SIZE + 8 - t.c, entry = -8 - t.c;
+    // rute satu penerbangan: [u, v, tinggi, detik menuju titik ini]
+    const route = i => {
+      const spot = 1.7 + i*1.5;
+      const pts = [[spot,1.5,0,0],[spot,1.5,0,3],[spot,2.5,0,2],[.4,2.5,0,(spot-.4)/.7],[5.5,2.5,0,6]];
+      pts.push([13,2.5,60,4], [exit,2.5,220,(exit-13)/2.2], [entry,2.5,220,0], [entry,2.5,220,4], [-7,2.5,60,(-7-entry)/2.2], [.4,2.5,0,5], [5.5,2.5,0,5], [spot,2.5,0,(5.5-spot)/.7], [spot,1.5,0,2]);
+      return pts;
+    };
+    const lengths = [0,1,2].map(i => route(i).reduce((n, p) => n + p[3], 0)), round = lengths.reduce((a, b) => a + b);
+    let time = animTime % round, active = 0;
+    while (time > lengths[active]) time -= lengths[active++];
+    for (let i = 0; i < 3; i++) {
+      const col = LIVERY[(i + 3*Math.floor(animTime/round)) % LIVERY.length];
+      if (i !== active) { drawPlane(t.c + 1.7 + i*1.5, t.r + 1.5, 0, 0, 1, col); continue; }
+      const pts = route(i);
+      let k = 1, left = time;
+      while (k < pts.length-1 && left > pts[k][3]) left -= pts[k++][3];
+      const a = pts[k-1], b = pts[k], q = b[3] ? Math.min(1, left/b[3]) : 1;
+      const u = a[0] + (b[0]-a[0])*q, c = t.c + u;
+      if (b[0] === entry && a[0] === entry) continue; // sedang di luar peta
+      const du = b[0]-a[0], dv = b[1]-a[1], L = Math.hypot(du, dv);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (c+8)/8, (SIZE+8-c)/8));
+      drawPlane(c, t.r + a[1] + dv*q, a[2] + (b[2]-a[2])*q, L ? du/L : 0, L ? dv/L : 1, col);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+// ===== Tarik garis lurus untuk rel & jalan =====
+const LINE = ['track','road'];
+let line = null, press = null;
+function lineTiles() {
+  const dx = line.to.c - line.from.c, dy = line.to.r - line.from.r;
+  const g = Math.round(Math.atan2(dy, dx) / (Math.PI/4)) * Math.PI/4, sx = Math.round(Math.cos(g)), sy = Math.round(Math.sin(g));
+  const n = sx && sy ? Math.round((Math.abs(dx) + Math.abs(dy))/2) : Math.abs(sx ? dx : dy);
+  return Array.from({ length: n+1 }, (_, k) => ({ c: line.from.c + sx*k, r: line.from.r + sy*k })).filter(p => inBounds(p.c, p.r));
+}
+const blocked = p => { const t = grid[p.r][p.c]; return t.building && !NATURE[t.building]; };
+function showLine() {
+  $('lineBar').classList.toggle('hidden', !line);
+  if (line) $('lineBar').firstElementChild.textContent = `${lineTiles().length} petak · ketuk lagi untuk bangun`;
+}
+function buildLine() {
+  const pre = snapshot(), list = lineTiles();
+  lastDraggedKey = null;
+  list.forEach((p, k) => { if (!blocked(p)) applyTool(p, k > 0); });
+  if (list.some(blocked)) showToast('Petak berisi gedung dilewati');
+  commitUndo(pre); line = null; lastDraggedKey = null; showLine();
+}
+$('lineOk').onclick = () => line && buildLine();
+$('lineNo').onclick = () => { line = null; showLine(); };
+window.addEventListener('pointerdown', e => {
+  if (e.target !== canvas) return;
+  if (press) { press.cancel = true; return; }
+  if (e.button > 0 || picking || !LINE.includes(currentTool)) return;
+  e.stopPropagation(); ensureAudio();
+  const tile = getIsoPointer(e.clientX, e.clientY);
+  if (!inBounds(tile.c, tile.r)) return;
+  const fresh = !line;
+  if (fresh) line = { from: tile, to: tile };
+  press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved:false, fresh, cancel:false };
+  showLine();
+}, true);
+window.addEventListener('pointermove', e => {
+  if (!line) return;
+  const mine = press && e.pointerId === press.id;
+  if (mine && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 9) press.moved = true;
+  if ((mine && press.moved && !press.cancel) || (!press && e.pointerType === 'mouse' && e.target === canvas)) { line.to = getIsoPointer(e.clientX, e.clientY); showLine(); }
+}, true);
+for (const ev of ['pointerup','pointercancel']) window.addEventListener(ev, e => {
+  if (!press || e.pointerId !== press.id) return;
+  const p = press; press = null;
+  if (ev === 'pointercancel' || p.cancel || p.moved || p.fresh || !line) return;
+  line.to = getIsoPointer(e.clientX, e.clientY); buildLine();
+}, true);
+const arrowsBeforeLine = drawRouteArrows;
+drawRouteArrows = function () {
+  if (line && (!LINE.includes(currentTool) || !$('mapMenu').classList.contains('hidden'))) { line = null; showLine(); }
+  if (line) for (const p of lineTiles()) poly([at(p.c,p.r,1), at(p.c+1,p.r,1), at(p.c+1,p.r+1,1), at(p.c,p.r+1,1)], blocked(p) ? 'rgba(239,68,68,.6)' : 'rgba(34,197,94,.55)');
+  arrowsBeforeLine();
+};
 </script>
 </body>
 </html>
